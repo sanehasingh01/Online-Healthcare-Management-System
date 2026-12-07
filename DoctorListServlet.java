@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import util.DBConnection;
+import util.JsonEscaper;
 
 /** Returns the public doctor names needed by the appointment picker. */
 @WebServlet("/doctors")
@@ -40,9 +41,9 @@ public class DoctorListServlet extends HttpServlet {
                     if (!first) json.append(',');
                     first = false;
                     json.append("{\"id\":").append(results.getInt("doctor_id"))
-                        .append(",\"name\":\"").append(escape(results.getString("name")))
+                        .append(",\"name\":\"").append(JsonEscaper.escape(results.getString("name")))
                         .append("\",\"specialization\":\"")
-                        .append(escape(results.getString("specialization"))).append("\"}");
+                        .append(JsonEscaper.escape(results.getString("specialization"))).append("\"}");
                 }
                 response.getWriter().write(json.append(']').toString());
             }
@@ -51,11 +52,5 @@ public class DoctorListServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Could not load doctors.");
         }
-    }
-
-    private String escape(String value) {
-        if (value == null) return "";
-        return value.replace("\\", "\\\\").replace("\"", "\\\"")
-                    .replace("\r", "\\r").replace("\n", "\\n");
     }
 }

@@ -37,8 +37,14 @@ jobs:
       - name: Compile the servlet application
         run: mkdir -p build/app-classes && javac -encoding UTF-8 -cp "build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" -d build/app-classes *.java util/*.java
       - name: Compile all test classes
-        run: mkdir -p build/test-classes && javac -encoding UTF-8 -cp "build/app-classes:lib/mysql-connector-j-26.7.0.jar" -d build/test-classes tests/*.java
+        run: mkdir -p build/test-classes && javac -encoding UTF-8 -cp "build/app-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" -d build/test-classes tests/*.java
       - name: Run unit checks
-        run: java -cp "build/app-classes:build/test-classes:lib/mysql-connector-j-26.7.0.jar" tests.PasswordUtilTest && java -cp "build/app-classes:build/test-classes:lib/mysql-connector-j-26.7.0.jar" tests.AppointmentTimeValidatorTest && java -cp "build/app-classes:build/test-classes:lib/mysql-connector-j-26.7.0.jar" tests.DashboardAccessPolicyTest
+        run: |
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.PasswordUtilTest
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.AppointmentTimeValidatorTest
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.DashboardAccessPolicyTest
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.JsonEscaperTest
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.CsrfTokensTest
+          java -cp "build/app-classes:build/test-classes:build/lib/servlet-api.jar:lib/mysql-connector-j-26.7.0.jar" tests.CsrfProtectionFilterTest
       - name: Run appointment booking integration checks
         run: java -cp "build/app-classes:build/test-classes:lib/mysql-connector-j-26.7.0.jar" tests.AppointmentBookingIntegrationTest

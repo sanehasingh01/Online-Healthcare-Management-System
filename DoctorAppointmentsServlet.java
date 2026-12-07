@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DBConnection;
+import util.CsrfTokens;
 
 /** Lists and updates appointments assigned to the signed-in doctor only. */
 @WebServlet("/doctor-appointments")
@@ -29,6 +30,8 @@ public class DoctorAppointmentsServlet extends HttpServlet {
             return;
         }
 
+        String csrfToken = CsrfTokens.getOrCreate(session);
+        response.setHeader("Cache-Control", "no-store");
         response.setContentType("text/html;charset=UTF-8");
         int doctorId = (Integer) session.getAttribute("userId");
         String sql = "SELECT a.appointment_id, a.appointment_date, a.appointment_time, a.status, "
@@ -46,7 +49,7 @@ public class DoctorAppointmentsServlet extends HttpServlet {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, doctorId);
                 try (ResultSet results = statement.executeQuery()) {
-                    writePage(request, response, results);
+                    writePage(request, response, results, csrfToken);
                 }
             }
         } catch (SQLException e) {
@@ -109,7 +112,7 @@ public class DoctorAppointmentsServlet extends HttpServlet {
     }
 
     private void writePage(HttpServletRequest request, HttpServletResponse response,
-                           ResultSet results) throws SQLException, IOException {
+                           ResultSet results, String csrfToken) throws SQLException, IOException {
         String contextPath = request.getContextPath();
         var out = response.getWriter();
         out.write("""
@@ -152,9 +155,9 @@ public class DoctorAppointmentsServlet extends HttpServlet {
             out.write("</span></div>");
             if ("Pending".equalsIgnoreCase(status) || "Confirmed".equalsIgnoreCase(status)) {
                 out.write("<div class=\"actions\">");
-                if ("Pending".equalsIgnoreCase(status)) action(out, contextPath, results.getInt("appointment_id"), "Confirmed", "Confirm", false);
-                if ("Confirmed".equalsIgnoreCase(status)) action(out, contextPath, results.getInt("appointment_id"), "Completed", "Mark complete", false);
-                action(out, contextPath, results.getInt("appointment_id"), "Cancelled", "Cancel", true);
+                if ("Pending".equalsIgnoreCase(status)) action(out, contextPath, csrfToken, results.getInt("appointment_id"), "Confirmed", "Confirm", false);
+                if ("Confirmed".equalsIgnoreCase(status)) action(out, contextPath, csrfToken, results.getInt("appointment_id"), "Completed", "Mark complete", false);
+                action(out, contextPath, csrfToken, results.getInt("appointment_id"), "Cancelled", "Cancel", true);
                 out.write("</div>");
             }
             out.write("</article>");
@@ -164,10 +167,12 @@ public class DoctorAppointmentsServlet extends HttpServlet {
         out.write("</main></body></html>");
     }
 
-    private void action(java.io.PrintWriter out, String contextPath, int id,
+    private void action(java.io.PrintWriter out, String contextPath, String csrfToken, int id,
                         String status, String label, boolean cancel) {
         out.write("<form method=\"post\" action=\"");
         out.write(escape(contextPath + "/doctor-appointments"));
+        out.write("\"><input type=\"hidden\" name=\"csrfToken\" value=\"");
+        out.write(escape(csrfToken));
         out.write("\"><input type=\"hidden\" name=\"appointmentId\" value=\"");
         out.write(Integer.toString(id));
         out.write("\"><input type=\"hidden\" name=\"status\" value=\"");

@@ -37,6 +37,7 @@ public class DoctorPatientsServlet extends HttpServlet {
                    + "WHERE a.doctor_id = ? AND a.status <> 'Cancelled' "
                    + "GROUP BY p.patient_id, u.name, p.medical_history ORDER BY u.name";
         response.setContentType("text/html;charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
         int doctorId = (Integer) session.getAttribute("userId");
         try (Connection connection = DBConnection.getConnection()) {
             if (connection == null) {

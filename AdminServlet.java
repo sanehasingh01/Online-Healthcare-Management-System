@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DBConnection;
+import util.CsrfTokens;
 
 /** Admin-only overview for system records and appointment status management. */
 @WebServlet("/admin")
@@ -30,6 +31,7 @@ public class AdminServlet extends HttpServlet {
         }
 
         response.setContentType("text/html;charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
         try (Connection connection = DBConnection.getConnection()) {
             if (connection == null) {
                 response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
@@ -138,7 +140,8 @@ public class AdminServlet extends HttpServlet {
                 + "a.appointment_date, a.appointment_time, a.status FROM appointments a "
                 + "JOIN users p ON p.id=a.patient_id JOIN users d ON d.id=a.doctor_id "
                 + "ORDER BY a.appointment_date DESC, a.appointment_time DESC";
-        renderAppointments(connection, out, contextPath, appointmentSql);
+        renderAppointments(connection, out, contextPath, appointmentSql,
+                CsrfTokens.getOrCreate(request.getSession(false)));
         panelEnd(out);
 
         out.write("<a class=\"back\" href=\"");
@@ -197,7 +200,7 @@ public class AdminServlet extends HttpServlet {
     }
 
     private void renderAppointments(Connection connection, java.io.PrintWriter out,
-                                    String contextPath, String sql) throws SQLException {
+                                    String contextPath, String sql, String csrfToken) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet rows = statement.executeQuery()) {
             boolean found = false;
@@ -212,6 +215,8 @@ public class AdminServlet extends HttpServlet {
                 out.write("</td><td>"); out.write(escape(rows.getString("status")));
                 out.write("</td><td><form class=\"status-form\" method=\"post\" action=\"");
                 out.write(escape(contextPath + "/admin"));
+                out.write("\"><input type=\"hidden\" name=\"csrfToken\" value=\"");
+                out.write(escape(csrfToken));
                 out.write("\"><input type=\"hidden\" name=\"appointmentId\" value=\"" + id + "\"><select name=\"status\">");
                 for (String status : new String[]{"Pending", "Confirmed", "Completed", "Cancelled"}) {
                     out.write("<option value=\""); out.write(status); out.write("\"");

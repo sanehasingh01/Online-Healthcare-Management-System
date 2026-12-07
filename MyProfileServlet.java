@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DBConnection;
+import util.CsrfTokens;
 
 /** Shows the signed-in user's profile without exposing other accounts. */
 @WebServlet("/my-profile")
@@ -37,6 +38,10 @@ public class MyProfileServlet extends HttpServlet {
         if ("patient".equals(role)) {
             value = request.getParameter("medicalHistory");
             if (value == null) value = "";
+            if (value.length() > 10000) {
+                response.sendRedirect(contextPath + "/my-profile?error=history");
+                return;
+            }
             sql = "UPDATE patients SET medical_history = ? WHERE patient_id = ?";
         } else if ("doctor".equals(role)) {
             value = request.getParameter("schedule");
@@ -56,7 +61,7 @@ public class MyProfileServlet extends HttpServlet {
                 return;
             }
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setString(1, value.trim());
+                statement.setString(1, "doctor".equals(role) ? value.trim() : value);
                 statement.setInt(2, userId);
                 response.sendRedirect(contextPath + "/my-profile?updated="
                         + (statement.executeUpdate() > 0 ? "success" : "failed"));
@@ -78,6 +83,7 @@ public class MyProfileServlet extends HttpServlet {
         }
 
         int userId = (Integer) session.getAttribute("userId");
+        response.setHeader("Cache-Control", "no-store");
         String sql = "SELECT u.id, u.name, u.email, u.role, p.medical_history, "
                    + "d.specialization, d.schedule "
                    + "FROM users u LEFT JOIN patients p ON p.patient_id = u.id "
@@ -161,11 +167,13 @@ public class MyProfileServlet extends HttpServlet {
         }
         out.write("<form class=\"edit\" method=\"post\" action=\"");
         out.write(escape(contextPath + "/my-profile"));
+        out.write("\"><input type=\"hidden\" name=\"csrfToken\" value=\"");
+        out.write(escape(CsrfTokens.getOrCreate(request.getSession(false))));
         out.write("\">");
         if ("patient".equalsIgnoreCase(user.getString("role"))) {
             out.write("<label for=\"medicalHistory\">Medical history</label><textarea id=\"medicalHistory\" name=\"medicalHistory\" maxlength=\"10000\" aria-describedby=\"historyHelp\">");
             out.write(escape(user.getString("medical_history")));
-            out.write("</textarea><p id=\"historyHelp\" class=\"muted\">Only you can view and update this information.</p><button type=\"submit\">Save medical history</button>");
+            out.write("</textarea><p id=\"historyHelp\" class=\"muted\">Doctors who have an appointment with you can view this history to support your care.</p><button type=\"submit\">Save medical history</button>");
         } else if ("doctor".equalsIgnoreCase(user.getString("role"))) {
             out.write("<label for=\"schedule\">Available schedule</label><input id=\"schedule\" name=\"schedule\" maxlength=\"100\" required value=\"");
             out.write(escape(user.getString("schedule")));

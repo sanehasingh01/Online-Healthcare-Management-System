@@ -9,6 +9,9 @@ This record separates checks already run from workflows that still need a team d
 | Password utility checks | Passed: 8 | Salted hashes, correct and incorrect passwords, malformed hashes, null input, and legacy password compatibility |
 | Appointment time checks | Passed: 8 | Future appointment times, past dates and times, invalid values, and missing date |
 | Dashboard access policy checks | Passed: 7 | Each role dashboard requires the matching role; public pages remain public |
+| JSON escaping checks | Passed: 4 | Quotes, backslashes, JSON control escapes, and ordinary Unicode |
+| CSRF token checks | Passed: 7 | Session token reuse and separation, correct and incorrect tokens, and missing values |
+| CSRF filter checks | Passed: 4 | Valid submissions pass; missing or invalid tokens are blocked; safe GET requests continue |
 | Servlet application compilation | Passed | Root servlet/DAO sources and `util` sources compiled against Tomcat 10.1 Servlet API and MySQL Connector/J |
 | Appointment page JavaScript syntax | Passed | Inline script in `appointment.html` parses successfully |
 | Local Tomcat homepage | HTTP 200 | `http://localhost:8081/Healthcare/` |

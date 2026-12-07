@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import util.DBConnection;
+import util.CsrfTokens;
 
 /** Displays only appointments belonging to the signed-in patient. */
 @WebServlet("/my-appointments")
@@ -68,6 +69,7 @@ public class MyAppointmentsServlet extends HttpServlet {
         }
 
         response.setContentType("text/html;charset=UTF-8");
+        response.setHeader("Cache-Control", "no-store");
         int patientId = (Integer) session.getAttribute("userId");
         String sql = "SELECT a.appointment_id, a.appointment_date, a.appointment_time, a.status, "
                    + "u.name AS doctor_name, d.specialization "
@@ -138,6 +140,7 @@ public class MyAppointmentsServlet extends HttpServlet {
         }
 
         out.write("<section class=\"list\" aria-label=\"Appointment list\">");
+        String csrfToken = CsrfTokens.getOrCreate(request.getSession(false));
         boolean found = false;
         while (appointments.next()) {
             found = true;
@@ -155,6 +158,8 @@ public class MyAppointmentsServlet extends HttpServlet {
             if ("Pending".equalsIgnoreCase(appointments.getString("status"))) {
                 out.write("<form class=\"cancel-form\" method=\"post\" action=\"");
                 out.write(escape(contextPath + "/my-appointments"));
+                out.write("\"><input type=\"hidden\" name=\"csrfToken\" value=\"");
+                out.write(escape(csrfToken));
                 out.write("\"><input type=\"hidden\" name=\"appointmentId\" value=\"");
                 out.write(Integer.toString(appointments.getInt("appointment_id")));
                 out.write("\"><button type=\"submit\">Cancel request</button></form>");

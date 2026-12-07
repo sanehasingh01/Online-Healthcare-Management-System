@@ -184,6 +184,7 @@
         const bookingError = document.getElementById("bookingError");
         const dateInput = document.getElementById("date");
         const timeInput = document.getElementById("time");
+        const bookingForm = document.querySelector(".booking-form");
         const pad = value => String(value).padStart(2, "0");
         const localDateTime = () => {
             const now = new Date();
@@ -199,6 +200,26 @@
         };
         dateInput.addEventListener("change", updateDateTimeLimits);
         updateDateTimeLimits();
+
+        bookingForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            try {
+                const response = await fetch("csrf-token", { credentials: "same-origin" });
+                if (!response.ok) throw new Error("Please sign in again before booking.");
+                let tokenField = bookingForm.querySelector('input[name="csrfToken"]');
+                if (!tokenField) {
+                    tokenField = document.createElement("input");
+                    tokenField.type = "hidden";
+                    tokenField.name = "csrfToken";
+                    bookingForm.append(tokenField);
+                }
+                tokenField.value = await response.text();
+                HTMLFormElement.prototype.submit.call(bookingForm);
+            } catch (error) {
+                bookingError.textContent = error.message;
+                bookingError.style.display = "block";
+            }
+        });
 
         const messages = {
             loginrequired: "Please log in with a patient account before booking.",

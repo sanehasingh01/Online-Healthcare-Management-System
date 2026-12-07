@@ -32,7 +32,8 @@ public class PatientDAO {
     // VIEW PATIENTS
     public void viewPatients() {
 
-        String sql = "SELECT * FROM patients";
+        // Avoid printing medical histories into console logs or shared terminals.
+        String sql = "SELECT patient_id FROM patients";
 
         try (Connection con = DBConnection.getConnection()) {
             if (con == null) return;
@@ -42,11 +43,6 @@ public class PatientDAO {
                 System.out.println(
                     "Patient ID: " +
                     rs.getInt("patient_id")
-                );
-
-                System.out.println(
-                    "Medical History: " +
-                    rs.getString("medical_history")
                 );
 
                 System.out.println("-------------------");

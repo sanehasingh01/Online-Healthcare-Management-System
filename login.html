@@ -297,6 +297,24 @@
                 messages[error.toLowerCase()];
         }
 
+        document.querySelector('form[action="login"]').addEventListener("submit", async event => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const message = document.getElementById("message");
+            try {
+                const response = await fetch("csrf-token", { credentials: "same-origin" });
+                if (!response.ok) throw new Error("Could not prepare the sign-in form. Please try again.");
+                const field = document.createElement("input");
+                field.type = "hidden";
+                field.name = "csrfToken";
+                field.value = await response.text();
+                form.append(field);
+                HTMLFormElement.prototype.submit.call(form);
+            } catch (failure) {
+                message.textContent = failure.message;
+            }
+        });
+
     </script>
 
 </body>

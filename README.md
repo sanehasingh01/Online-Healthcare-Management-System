@@ -14,6 +14,8 @@ A Java Servlet, JDBC, and MySQL web application for patient, doctor, and adminis
 
 Protected servlet routes and role-specific dashboard pages check the signed-in user's role. Public registration accepts patient and doctor roles; administrator accounts are created with the private setup utility below.
 
+Authenticated update forms use session-bound CSRF tokens. If a form is left open until the session expires, reload the page and sign in again before submitting.
+
 ## Requirements
 
 - JDK 17 or later.
@@ -99,13 +101,14 @@ The checks cover salted password hashes, valid and invalid credentials, legacy p
 ```powershell
 $build = Join-Path (Get-Location) ".build\test-classes"
 New-Item -ItemType Directory -Force $build | Out-Null
-javac -encoding UTF-8 -d $build util\PasswordUtil.java util\AppointmentTimeValidator.java util\DashboardAccessPolicy.java tests\PasswordUtilTest.java tests\AppointmentTimeValidatorTest.java tests\DashboardAccessPolicyTest.java
+javac -encoding UTF-8 -d $build util\PasswordUtil.java util\AppointmentTimeValidator.java util\DashboardAccessPolicy.java util\JsonEscaper.java tests\PasswordUtilTest.java tests\AppointmentTimeValidatorTest.java tests\DashboardAccessPolicyTest.java tests\JsonEscaperTest.java
 java -cp $build tests.PasswordUtilTest
 java -cp $build tests.AppointmentTimeValidatorTest
 java -cp $build tests.DashboardAccessPolicyTest
+java -cp $build tests.JsonEscaperTest
 ```
 
-GitHub Actions also runs a MySQL-backed DAO integration check for duplicate and concurrent appointment bookings. Full browser workflows still need a live Tomcat/MySQL demo. The verified checks and remaining demo steps are recorded in [docs/TESTING.md](docs/TESTING.md).
+GitHub Actions also checks CSRF token handling and runs a MySQL-backed DAO integration check for duplicate and concurrent appointment bookings. Full browser workflows still need a live Tomcat/MySQL demo. Use the pull request template at .github/pull_request_template.md to record real contribution details and demo evidence. The verified checks and remaining demo steps are recorded in [docs/TESTING.md](docs/TESTING.md).
 
 ## Create the first administrator
 
@@ -130,7 +133,7 @@ The password is stored as a PBKDF2 hash. The setup utility refuses to overwrite 
 ├── *.java                  Servlet routes and setup utility
 ├── UserDAO.java            dao.UserDAO registration and authentication queries
 ├── AppointmentDAO.java     dao.AppointmentDAO appointment writes and status changes
-├── util/                   Database connection and password hashing
+├── util/                   Database connection, password hashing, CSRF, and JSON helpers
 ├── tests/                  Dependency-free password, appointment, and access checks
 ├── .github/workflows/      Automated Java checks on pushes and pull requests
 ├── docs/TESTING.md         Verified checks and end-to-end demo checklist
@@ -148,7 +151,7 @@ The password is stored as a PBKDF2 hash. The setup utility refuses to overwrite 
 - Ankit Kumar
 - Prashant Jaiswal
 
-The current team-reported contribution split and evidence notes are in [docs/TEAM_WORK_PLAN.md](docs/TEAM_WORK_PLAN.md).
+The equal-share contribution target and evidence record are in [docs/TEAM_WORK_PLAN.md](docs/TEAM_WORK_PLAN.md). The target is a plan; add genuine commit or pull request links before reporting completed contributions.
 
 ## Project presentation
 
